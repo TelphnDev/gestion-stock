@@ -7,297 +7,206 @@ namespace tp_rinaldi
 {
     public partial class liste : Form
     {
+        // connnexion a la bdd
         private static SqlConnection cnx;
+        
+        // login a la bdd
         private const string chaineConnexion =
             @"Data Source=.\SQLEXPRESS;Initial Catalog=gestionstock;Integrated Security=True";
 
-        private bool ordre = true;
+        // variable si on a deja tout charger
         private bool load = true;
 
+
+
+        // fonction de base de C#
         public liste()
         {
             InitializeComponent();
         }
 
+        // Fonction au chargement de l'interface graphique 
         private void liste_Load(object sender, EventArgs e)
         {
-            Connexion();
-            categorie_load();
-            fabricant_load();
-            depot_load();
-            libele_load();
+            // appelle la fonction pour charger les info dans les combo
+            // voir la fonction combo_load pour comprendre les paramètre
+            combo_load(C_RCategorie, "CATEGORIE", "code_categorie", "libelle", "*");
+            combo_load(C_RFabricant, "FABRICANT", "ref_fabricant", "marque", "*");
+            combo_load(C_RDepot, "DEPOT", "num_depot", "nom", -1);
+            combo_load(C_RLibele, "ARTICLE", "ref_article", "libelle", "*");
+
+            // appelle la fonction pour charger les info dans le grid
             grid_load();
-            load = false;
         }
 
+        // connexion a la bdd
         private SqlConnection Connexion()
         {
             try
             {
                 if (cnx == null)
+                    // si la variable cnx est null on fais une nouvelle connexion
                     cnx = new SqlConnection(chaineConnexion);
-
-                if (cnx.State == ConnectionState.Broken)
-                    cnx.Close();
-
-                if (cnx.State == ConnectionState.Closed)
-                    cnx.Open();
+                if (cnx.State != ConnectionState.Open)
+                {
+                    // si il n'est pas null et pas ouvert
+                    cnx.Close(); // sa ne fais rien si il est fermer mais nécessaire si la connexion est casser
+                    cnx.Open(); // ouvre la connexion
+                }
             }
+            // en cas d'erreur en capture l'erreur sql dans ex
             catch (SqlException ex)
             {
+                // on affiche un message popup avec le msg d'erreur
                 MessageBox.Show("Connexion impossible à gestionstock :\n" + ex.Message,
                                 "Erreur", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
+            // en renvoie la connexion dans la variable cnx
             return cnx;
         }
 
-        private void categorie_load()
+        // remplie les combo selon les paramètre :
+        // combo est le nom de la combo concerné
+        // table est la table de la bdd a SELECT    
+        // valeur est le nom de la colone qui permet d'avoir le nom de l'id
+        // texte est le nom de la colone qu'on affiche dans le comboboc
+        // valeurTous est le champ pour definir la valeur pour tous les selectionner pour eviter les problème de type
+        private void combo_load(ComboBox combo, string table, string valeur, string texte, object valeurTous)
         {
-            var combo = C_RCategorie;
-
-            const string sql = "SELECT code_categorie, libelle FROM CATEGORIE ORDER BY libelle ";
-            
-
+            // requetes sql générique 
+            string sql = $"SELECT {valeur}, {texte} FROM {table} ORDER BY {texte}";
             try
             {
-                using (SqlCommand cmd = new SqlCommand(sql, cnx))
-                using (SqlDataReader dr = cmd.ExecuteReader())
+                // se connecte a la bdd et ajoute la requetes preparer 
+                using (SqlCommand commande = new SqlCommand(sql, Connexion()))
+                // execute la commande
+                using (SqlDataReader data_brute = commande.ExecuteReader())
                 {
-                    DataTable dt = new DataTable();
-                    dt.Load(dr);
+                    // charge les donnnée recuperer
+                    DataTable data_charger = new DataTable();
+                    data_charger.Load(data_brute);
 
-                    DataRow tous = dt.NewRow();
-                    tous["code_categorie"] = "*";
-                    tous["libelle"] = "*";
-                    dt.Rows.InsertAt(tous, 0);
+                    // crée une nouvelle variable de data pour ajouter en index 0 la donne qui les selectionne tous
+                    DataRow tous = data_charger.NewRow();
+                    tous[valeur] = valeurTous;
+                    tous[texte] = "*";
+                    // pousse la nouvelle valeurs dans le index 0
+                    data_charger.Rows.InsertAt(tous, 0);
 
-                    combo.DataSource = dt;
-                    combo.DisplayMember = "libelle";
-                    combo.ValueMember = "code_categorie";
+
+                    // met toute les données dans le combobox
+                    combo.DisplayMember = texte;
+                    combo.ValueMember = valeur;
+                    combo.DataSource = data_charger;
                     combo.SelectedIndex = 0;
                 }
             }
+            // en cas d'erreur on capture l'erreur sql
             catch (SqlException ex)
             {
-                MessageBox.Show("Erreur de chargement des catégories :\n" + ex.Message);
+                // on affiche un popup avec le msg d'erreur
+                MessageBox.Show($"Erreur de chargement de {table} :\n" + ex.Message);
             }
         }
 
-        private void fabricant_load()
-        {
-            var combo = C_RFabricant;
 
-            const string sql = "SELECT ref_fabricant, marque FROM FABRICANT ORDER BY marque";
-
-            try
-            {
-                using (SqlCommand cmd = new SqlCommand(sql, cnx))
-                using (SqlDataReader dr = cmd.ExecuteReader())
-                {
-                    DataTable dt = new DataTable();
-                    dt.Load(dr);
-
-                    DataRow tous = dt.NewRow();
-                    tous["ref_fabricant"] = "*";
-                    tous["marque"] = "*";
-                    dt.Rows.InsertAt(tous, 0);
-
-                    combo.DataSource = dt;
-                    combo.DisplayMember = "marque";
-                    combo.ValueMember = "ref_fabricant";
-                    combo.SelectedIndex = 0;
-                }
-            }
-            catch (SqlException ex)
-            {
-                MessageBox.Show("Erreur de chargement des catégories :\n" + ex.Message);
-            }
-        }
-        private void depot_load()
-        {
-            var combo = C_RDepot;
-
-            const string sql = "SELECT num_depot, nom FROM DEPOT ORDER BY nom";
-
-            try
-            {
-                using (SqlCommand cmd = new SqlCommand(sql, cnx))
-                using (SqlDataReader dr = cmd.ExecuteReader())
-                {
-                    DataTable dt = new DataTable();
-                    dt.Load(dr);
-
-                    DataRow tous = dt.NewRow();
-                    tous["num_depot"] = -1;
-                    tous["nom"] = "*";
-                    dt.Rows.InsertAt(tous, 0);
-
-                    combo.DataSource = dt;
-                    combo.DisplayMember = "nom";
-                    combo.ValueMember = "num_depot";
-                    combo.SelectedIndex = 0;
-                }
-            }
-            catch (SqlException ex)
-            {
-                MessageBox.Show("Erreur de chargement des catégories :\n" + ex.Message);
-            }
-        }
-
-        private void libele_load()
-        {
-            var combo = C_RLibele;
-
-            const string sql = "SELECT ref_article, libelle FROM ARTICLE ORDER BY libelle";
-
-            try
-            {
-                using (SqlCommand cmd = new SqlCommand(sql, cnx))
-                using (SqlDataReader dr = cmd.ExecuteReader())
-                {
-                    DataTable dt = new DataTable();
-                    dt.Load(dr);
-
-                    DataRow tous = dt.NewRow();
-                    tous["ref_article"] = "*";
-                    tous["libelle"] = "*";
-                    dt.Rows.InsertAt(tous, 0);
-
-                    combo.DataSource = dt;
-                    combo.DisplayMember = "libelle";
-                    combo.ValueMember = "ref_article";
-                    combo.SelectedIndex = 0;
-                }
-            }
-            catch (SqlException ex)
-            {
-                MessageBox.Show("Erreur de chargement des catégories :\n" + ex.Message);
-            }
-        }
-
+        // charge le griddata
         private void grid_load()
         {
-            var grid = G_Liste;
+            // recupère les infos dans la combobox
+            // On evite les erreurs on mettant une valeurs par default selon sont type accepter
+            string categorie = C_RCategorie.SelectedValue?.ToString() ?? "*";
+            string fabricant = C_RFabricant.SelectedValue?.ToString() ?? "*";
+            string depot = C_RDepot.SelectedValue?.ToString() ?? "-1";
+            string libelle = C_RLibele.SelectedValue?.ToString() ?? "*";
 
-            // filtre
-            string cat = C_RCategorie.SelectedValue?.ToString() ?? "*";
-            string fab = C_RFabricant.SelectedValue?.ToString() ?? "*";
-            string dep = C_RDepot.SelectedValue?.ToString() ?? "-1";
-            string lib = C_RLibele.Text.Trim();
-
+            // fais la requete sql
+            // top 20 pour afficher les 20 première donnée
+            // le where rend plus simple pour ajouter les paramètre de filtre mais ne sert a rien vu que 1 est tjrs egale a 1
             string sql =
-                "SELECT TOP 20 a.ref_article AS [Référence], " +
-                "a.libelle AS [Libellé], " +
-                "a.libelle_categorie AS [Catégorie], " +
-                "a.nom_entreprise AS [Fabricant], " +
-                "a.libelle_unite AS [Unité] " +
-                "FROM V_ARTICLE_DETAIL a WHERE 1 = 1 ";
+                "SELECT TOP 20 ref_article AS [Référence], libelle AS [Libellé], " +
+                "libelle_categorie AS [Catégorie], nom_entreprise AS [Fabricant], " +
+                "libelle_unite AS [Unité] " +
+                "FROM V_ARTICLE_DETAIL WHERE 1 = 1 ";
 
             SqlCommand cmd = new SqlCommand();
 
-            if (cat != "*")
+            // fais les verification des selection des combobox pour ajouter les filtre a la fin donc dans le where
+            if (categorie != "*")
             {
-                sql += "AND a.code_categorie = @cat ";
-                cmd.Parameters.AddWithValue("@cat", cat);
+                sql += "AND code_categorie = @cat ";
+                cmd.Parameters.AddWithValue("@cat", categorie);
             }
-            if (fab != "*")
+            if (fabricant != "*")
             {
-                sql += "AND a.ref_fabricant = @fab ";
-                cmd.Parameters.AddWithValue("@fab", fab);
+                sql += "AND ref_fabricant = @fab ";
+                cmd.Parameters.AddWithValue("@fab", fabricant);
             }
-            if (dep != "-1")
+            if (depot != "-1")
             {
-                sql += "AND a.ref_article IN (SELECT ref_article FROM V_ARTICLE_DEPOT WHERE num_depot = @dep) ";
-                cmd.Parameters.AddWithValue("@dep", int.Parse(dep));
+                sql += "AND ref_article IN (SELECT ref_article FROM V_ARTICLE_DEPOT WHERE num_depot = @dep) ";
+                cmd.Parameters.AddWithValue("@dep", depot);
             }
-            if (lib != "" && lib != "*")
+            if (libelle != "" && libelle != "*")
             {
-                sql += "AND a.libelle LIKE @lib ";
-                cmd.Parameters.AddWithValue("@lib", lib.Replace('*', '%'));
+                sql += "AND libelle LIKE @lib ";
+                cmd.Parameters.AddWithValue("@lib", libelle.Replace('*', '%'));
             }
 
-
-            sql += ordre ? "ORDER BY a.ref_article DESC" : "ORDER BY a.ref_article ASC";
+            // ajoute l'ordre croissanrt ou decroissant selon la variable ordre 
+            sql += "ORDER BY ref_article " + (C_Decroissant.Checked ? "DESC" : "ASC");
 
             try
             {
-                // Mémorise la position du scroll
-                int scroll = grid.FirstDisplayedScrollingRowIndex;
-
                 cmd.CommandText = sql;
+                cmd.Connection = Connexion();
 
-                cmd.Connection = cnx;
-
-                using (cmd)
-                using (SqlDataReader dr = cmd.ExecuteReader())
-                {
-                    DataTable dt = new DataTable();
-                    dt.Load(dr);
-
-                    grid.DataSource = dt;
-                    grid.ReadOnly = true;
-                    grid.AllowUserToAddRows = false;
-                    grid.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
-                    grid.RowHeadersVisible = false;
-                    grid.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
-                }
-
-                // Restaure la position du scroll
-                if (scroll >= 0 && scroll < grid.RowCount)
-                    grid.FirstDisplayedScrollingRowIndex = scroll;
+                // charge et ajoute a la datagrid les info récupéré de la requete
+                DataTable dt = new DataTable();
+                dt.Load(cmd.ExecuteReader());
+                G_Liste.DataSource = dt;
             }
+            // en cas d'erreur on recupère l'execption sql
             catch (SqlException ex)
             {
+                // affiche une popup avvec un msg d'erreur et de l'execption
                 MessageBox.Show("Erreur de chargement des articles :\n" + ex.Message);
             }
         }
 
-
-        // checkbox ordre croissant decroissant
-        private void C_Decroissant_CheckStateChanged(object sender, EventArgs e)
-        {
-            ordre = ordre ? false : true;
-            grid_load();
-        }
-
         // combobox change
-        private void C_RCategorie_SelectedValueChanged(object sender, EventArgs e)
+        private void Filtre_Changed(object sender, EventArgs e)
         {
+            // verifie si on a deja tout charger pour eviter les requete inutile
             if (load) return;
+            // appelle la fonction de chargement du grid vu qu'elle permet aussi de refresh le grid
             grid_load();
         }
-
-        private void C_RFabricant_SelectedValueChanged(object sender, EventArgs e)
-        {
-            if (load) return;
-            grid_load();
-        }
-
-        private void C_RDepot_SelectedValueChanged(object sender, EventArgs e)
-        {
-            if (load) return;
-            grid_load();
-        }
-
-        private void C_RLibele_SelectedValueChanged(object sender, EventArgs e)
-        {
-            if (load) return;
-            grid_load();
-        }
-
-        // fin combobox change
 
         // bouton ajouter un article
         private void B_AddArticle_Click(object sender, EventArgs e)
         {
-            ordre = ordre ? false : true;
-            grid_load();
+            this.Hide();
+            new article().ShowDialog(); // bloque ici tant que "article" est ouverte
+            this.Show();
         }
 
-        protected override void OnFormClosed(FormClosedEventArgs e)
+        // bouton de reset
+        private void Reset_Click(object sender, EventArgs e)
+        {
+            C_RCategorie.SelectedValue = "*";
+            C_RFabricant.SelectedValue = "*";
+            C_RDepot.SelectedValue = -1;
+            C_RLibele.SelectedValue = "*";
+        }
+
+
+        // sabonne a l'evenemtn de fermeture du form
+        private void liste_FormClosed(object sender, FormClosedEventArgs e)
         {
             cnx?.Close();
-            base.OnFormClosed(e);
         }
+
+        
     }
 }

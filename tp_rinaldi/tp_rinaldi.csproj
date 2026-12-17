@@ -46,6 +46,12 @@
     <Reference Include="System.Xml" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="article.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="article.Designer.cs">
+      <DependentUpon>article.cs</DependentUpon>
+    </Compile>
     <Compile Include="liste.cs">
       <SubType>Form</SubType>
     </Compile>
@@ -54,6 +60,9 @@
     </Compile>
     <Compile Include="Program.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
+    <EmbeddedResource Include="article.resx">
+      <DependentUpon>article.cs</DependentUpon>
+    </EmbeddedResource>
     <EmbeddedResource Include="liste.resx">
       <DependentUpon>liste.cs</DependentUpon>
     </EmbeddedResource>

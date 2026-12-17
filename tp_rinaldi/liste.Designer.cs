@@ -39,6 +39,7 @@
             this.C_Decroissant = new System.Windows.Forms.CheckBox();
             this.B_AddArticle = new System.Windows.Forms.Button();
             this.G_Liste = new System.Windows.Forms.DataGridView();
+            this.Reset = new System.Windows.Forms.Button();
             ((System.ComponentModel.ISupportInitialize)(this.G_Liste)).BeginInit();
             this.SuspendLayout();
             // 
@@ -88,7 +89,7 @@
             this.C_RCategorie.Name = "C_RCategorie";
             this.C_RCategorie.Size = new System.Drawing.Size(353, 21);
             this.C_RCategorie.TabIndex = 4;
-            this.C_RCategorie.SelectedValueChanged += new System.EventHandler(this.C_RCategorie_SelectedValueChanged);
+            this.C_RCategorie.SelectedValueChanged += new System.EventHandler(this.Filtre_Changed);
             // 
             // C_RFabricant
             // 
@@ -100,7 +101,7 @@
             this.C_RFabricant.Name = "C_RFabricant";
             this.C_RFabricant.Size = new System.Drawing.Size(353, 21);
             this.C_RFabricant.TabIndex = 5;
-            this.C_RFabricant.SelectedValueChanged += new System.EventHandler(this.C_RFabricant_SelectedValueChanged);
+            this.C_RFabricant.SelectedValueChanged += new System.EventHandler(this.Filtre_Changed);
             // 
             // C_RDepot
             // 
@@ -112,7 +113,7 @@
             this.C_RDepot.Name = "C_RDepot";
             this.C_RDepot.Size = new System.Drawing.Size(353, 21);
             this.C_RDepot.TabIndex = 6;
-            this.C_RDepot.SelectedValueChanged += new System.EventHandler(this.C_RDepot_SelectedValueChanged);
+            this.C_RDepot.SelectedValueChanged += new System.EventHandler(this.Filtre_Changed);
             // 
             // C_RLibele
             // 
@@ -124,7 +125,7 @@
             this.C_RLibele.Name = "C_RLibele";
             this.C_RLibele.Size = new System.Drawing.Size(353, 21);
             this.C_RLibele.TabIndex = 7;
-            this.C_RLibele.SelectedValueChanged += new System.EventHandler(this.C_RLibele_SelectedValueChanged);
+            this.C_RLibele.SelectedValueChanged += new System.EventHandler(this.Filtre_Changed);
             // 
             // C_Decroissant
             // 
@@ -137,7 +138,7 @@
             this.C_Decroissant.TabIndex = 8;
             this.C_Decroissant.Text = "Classement décroissant";
             this.C_Decroissant.UseVisualStyleBackColor = true;
-            this.C_Decroissant.CheckStateChanged += new System.EventHandler(this.C_Decroissant_CheckStateChanged);
+            this.C_Decroissant.Click += new System.EventHandler(this.Filtre_Changed);
             // 
             // B_AddArticle
             // 
@@ -163,11 +164,24 @@
             this.G_Liste.Size = new System.Drawing.Size(797, 426);
             this.G_Liste.TabIndex = 10;
             // 
+            // Reset
+            // 
+            this.Reset.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
+            this.Reset.Cursor = System.Windows.Forms.Cursors.Hand;
+            this.Reset.Location = new System.Drawing.Point(535, 104);
+            this.Reset.Name = "Reset";
+            this.Reset.Size = new System.Drawing.Size(111, 23);
+            this.Reset.TabIndex = 11;
+            this.Reset.Text = "Reset les filtre";
+            this.Reset.UseVisualStyleBackColor = true;
+            this.Reset.Click += new System.EventHandler(this.Reset_Click);
+            // 
             // liste
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.ClientSize = new System.Drawing.Size(824, 571);
+            this.Controls.Add(this.Reset);
             this.Controls.Add(this.G_Liste);
             this.Controls.Add(this.B_AddArticle);
             this.Controls.Add(this.C_Decroissant);
@@ -202,6 +216,7 @@
         private System.Windows.Forms.CheckBox C_Decroissant;
         private System.Windows.Forms.Button B_AddArticle;
         public System.Windows.Forms.DataGridView G_Liste;
+        private System.Windows.Forms.Button Reset;
     }
 }
 
