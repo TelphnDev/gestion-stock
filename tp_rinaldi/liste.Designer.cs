@@ -80,56 +80,76 @@
             // 
             // C_RCategorie
             // 
+            this.C_RCategorie.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left) 
+            | System.Windows.Forms.AnchorStyles.Right)));
+            this.C_RCategorie.Cursor = System.Windows.Forms.Cursors.Hand;
             this.C_RCategorie.FormattingEnabled = true;
             this.C_RCategorie.Location = new System.Drawing.Point(149, 6);
             this.C_RCategorie.Name = "C_RCategorie";
             this.C_RCategorie.Size = new System.Drawing.Size(353, 21);
             this.C_RCategorie.TabIndex = 4;
+            this.C_RCategorie.SelectedValueChanged += new System.EventHandler(this.C_RCategorie_SelectedValueChanged);
             // 
             // C_RFabricant
             // 
+            this.C_RFabricant.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left) 
+            | System.Windows.Forms.AnchorStyles.Right)));
+            this.C_RFabricant.Cursor = System.Windows.Forms.Cursors.Hand;
             this.C_RFabricant.FormattingEnabled = true;
             this.C_RFabricant.Location = new System.Drawing.Point(149, 33);
             this.C_RFabricant.Name = "C_RFabricant";
             this.C_RFabricant.Size = new System.Drawing.Size(353, 21);
             this.C_RFabricant.TabIndex = 5;
+            this.C_RFabricant.SelectedValueChanged += new System.EventHandler(this.C_RFabricant_SelectedValueChanged);
             // 
             // C_RDepot
             // 
+            this.C_RDepot.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left) 
+            | System.Windows.Forms.AnchorStyles.Right)));
+            this.C_RDepot.Cursor = System.Windows.Forms.Cursors.Hand;
             this.C_RDepot.FormattingEnabled = true;
             this.C_RDepot.Location = new System.Drawing.Point(149, 68);
             this.C_RDepot.Name = "C_RDepot";
             this.C_RDepot.Size = new System.Drawing.Size(353, 21);
             this.C_RDepot.TabIndex = 6;
+            this.C_RDepot.SelectedValueChanged += new System.EventHandler(this.C_RDepot_SelectedValueChanged);
             // 
             // C_RLibele
             // 
+            this.C_RLibele.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left) 
+            | System.Windows.Forms.AnchorStyles.Right)));
+            this.C_RLibele.Cursor = System.Windows.Forms.Cursors.Hand;
             this.C_RLibele.FormattingEnabled = true;
             this.C_RLibele.Location = new System.Drawing.Point(149, 106);
             this.C_RLibele.Name = "C_RLibele";
             this.C_RLibele.Size = new System.Drawing.Size(353, 21);
             this.C_RLibele.TabIndex = 7;
+            this.C_RLibele.SelectedValueChanged += new System.EventHandler(this.C_RLibele_SelectedValueChanged);
             // 
             // C_Decroissant
             // 
             this.C_Decroissant.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
             this.C_Decroissant.AutoSize = true;
+            this.C_Decroissant.Cursor = System.Windows.Forms.Cursors.Hand;
             this.C_Decroissant.Location = new System.Drawing.Point(675, 8);
             this.C_Decroissant.Name = "C_Decroissant";
             this.C_Decroissant.Size = new System.Drawing.Size(137, 17);
             this.C_Decroissant.TabIndex = 8;
             this.C_Decroissant.Text = "Classement décroissant";
             this.C_Decroissant.UseVisualStyleBackColor = true;
+            this.C_Decroissant.CheckStateChanged += new System.EventHandler(this.C_Decroissant_CheckStateChanged);
             // 
             // B_AddArticle
             // 
             this.B_AddArticle.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
+            this.B_AddArticle.Cursor = System.Windows.Forms.Cursors.Hand;
             this.B_AddArticle.Location = new System.Drawing.Point(675, 104);
             this.B_AddArticle.Name = "B_AddArticle";
             this.B_AddArticle.Size = new System.Drawing.Size(137, 23);
             this.B_AddArticle.TabIndex = 9;
             this.B_AddArticle.Text = "Nouvelle article";
             this.B_AddArticle.UseVisualStyleBackColor = true;
+            this.B_AddArticle.Click += new System.EventHandler(this.B_AddArticle_Click);
             // 
             // G_Liste
             // 
@@ -181,7 +201,7 @@
         private System.Windows.Forms.ComboBox C_RLibele;
         private System.Windows.Forms.CheckBox C_Decroissant;
         private System.Windows.Forms.Button B_AddArticle;
-        private System.Windows.Forms.DataGridView G_Liste;
+        public System.Windows.Forms.DataGridView G_Liste;
     }
 }
 

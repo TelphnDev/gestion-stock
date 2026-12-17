@@ -28,6 +28,29 @@ IF OBJECT_ID('SEQ_DEPOT','SO')  IS NOT NULL DROP SEQUENCE SEQ_DEPOT;
 IF EXISTS (SELECT 1 FROM sys.database_principals WHERE name = 'app_stock') DROP USER app_stock;
 GO
 
+-- Les objets doivent être créés dans gestionstock, pas dans master
+USE gestionstock;
+GO
+
+-- Nettoyage dans gestionstock (script relançable)
+IF OBJECT_ID('V_STOCK_PAR_PAYS','V')  IS NOT NULL DROP VIEW V_STOCK_PAR_PAYS;
+IF OBJECT_ID('V_STOCK_PAR_VILLE','V') IS NOT NULL DROP VIEW V_STOCK_PAR_VILLE;
+IF OBJECT_ID('V_ARTICLE_DEPOT','V')   IS NOT NULL DROP VIEW V_ARTICLE_DEPOT;
+IF OBJECT_ID('V_ARTICLE_DETAIL','V')  IS NOT NULL DROP VIEW V_ARTICLE_DETAIL;
+IF OBJECT_ID('V_STOCK_ACTUEL','V')    IS NOT NULL DROP VIEW V_STOCK_ACTUEL;
+IF OBJECT_ID('dbo.fn_NiveauStockDetail') IS NOT NULL DROP FUNCTION dbo.fn_NiveauStockDetail;
+IF OBJECT_ID('dbo.fn_NiveauStock')       IS NOT NULL DROP FUNCTION dbo.fn_NiveauStock;
+IF OBJECT_ID('MOUVEMENT','U')   IS NOT NULL DROP TABLE MOUVEMENT;
+IF OBJECT_ID('ARTICLE','U')     IS NOT NULL DROP TABLE ARTICLE;
+IF OBJECT_ID('DEPOT','U')       IS NOT NULL DROP TABLE DEPOT;
+IF OBJECT_ID('CATEGORIE','U')   IS NOT NULL DROP TABLE CATEGORIE;
+IF OBJECT_ID('FABRICANT','U')   IS NOT NULL DROP TABLE FABRICANT;
+IF OBJECT_ID('UNITE','U')       IS NOT NULL DROP TABLE UNITE;
+IF OBJECT_ID('UTILISATEUR','U') IS NOT NULL DROP TABLE UTILISATEUR;
+IF OBJECT_ID('SEQ_DEPOT','SO')  IS NOT NULL DROP SEQUENCE SEQ_DEPOT;
+IF EXISTS (SELECT 1 FROM sys.database_principals WHERE name = 'app_stock') DROP USER app_stock;
+GO
+
 /* =====================================================================
    1. TABLES
    ===================================================================== */
@@ -135,7 +158,7 @@ GO
    Sans inventaire, on cumule tous les mouvements.
    Usage : SELECT * FROM dbo.fn_NiveauStock('2024-12-24 23:00:00');
    ===================================================================== */
-CREATE FUNCTION dbo.fn_NiveauStock (@date DATETIME2(0))
+CREATE OR ALTER FUNCTION dbo.fn_NiveauStock (@date DATETIME2(0))
 RETURNS TABLE
 AS
 RETURN
@@ -157,7 +180,7 @@ RETURN
 GO
 
 -- Version détaillée (libellés, fabricant, catégorie, ville, pays) pour les listes
-CREATE FUNCTION dbo.fn_NiveauStockDetail (@date DATETIME2(0))
+CREATE OR ALTER FUNCTION dbo.fn_NiveauStockDetail (@date DATETIME2(0))
 RETURNS TABLE
 AS
 RETURN
@@ -179,12 +202,12 @@ GO
    ===================================================================== */
 
 -- Niveau de stock à l'instant présent (liste de droite de FrArticle)
-CREATE VIEW V_STOCK_ACTUEL AS
+CREATE OR ALTER VIEW V_STOCK_ACTUEL AS
     SELECT * FROM dbo.fn_NiveauStockDetail(CAST(SYSDATETIME() AS DATETIME2(0)));
 GO
 
 -- Liste multicritère des articles
-CREATE VIEW V_ARTICLE_DETAIL AS
+CREATE OR ALTER VIEW V_ARTICLE_DETAIL AS
     SELECT a.ref_article, a.libelle,
            a.ref_fabricant, f.nom_entreprise, f.marque,
            a.code_categorie, c.libelle AS libelle_categorie,
@@ -196,20 +219,20 @@ CREATE VIEW V_ARTICLE_DETAIL AS
 GO
 
 -- Lien article / dépôt (filtre « dépôt » de la liste des articles et inversement)
-CREATE VIEW V_ARTICLE_DEPOT AS
+CREATE OR ALTER VIEW V_ARTICLE_DEPOT AS
     SELECT DISTINCT m.ref_article, m.num_depot
     FROM MOUVEMENT m;
 GO
 
 -- Cumul de stock actuel par article et par pays / ville
-CREATE VIEW V_STOCK_PAR_VILLE AS
+CREATE OR ALTER VIEW V_STOCK_PAR_VILLE AS
     SELECT pays, ville, ref_article, libelle_article, code_unite,
            SUM(niveau) AS niveau_total
     FROM V_STOCK_ACTUEL
     GROUP BY pays, ville, ref_article, libelle_article, code_unite;
 GO
 
-CREATE VIEW V_STOCK_PAR_PAYS AS
+CREATE OR ALTER VIEW V_STOCK_PAR_PAYS AS
     SELECT pays, ref_article, libelle_article, code_unite,
            SUM(niveau) AS niveau_total
     FROM V_STOCK_ACTUEL
@@ -345,6 +368,157 @@ INSERT INTO MOUVEMENT (ref_article, num_depot, date_mvt, type_mvt, qte) VALUES
 -- Article sans inventaire : uniquement des entrées/sorties
 ('EVIAN-150',    101, '2025-01-05T09:00:00', 'MVT',  600),
 ('EVIAN-150',    101, '2025-01-09T09:00:00', 'MVT', -150);
+
+/* ---------------------------------------------------------------------
+   5 bis. DONNÉES D'EXEMPLE SUPPLÉMENTAIRES
+   --------------------------------------------------------------------- */
+
+INSERT INTO UNITE (code_unite, libelle) VALUES
+('PAQ', 'Paquet'),
+('CRT', 'Carton'),
+('MCA', 'Mètre carré');
+
+INSERT INTO CATEGORIE (code_categorie, libelle) VALUES
+('INFO',  'Informatique'),
+('ELECT', 'Électroménager'),
+('FRUIT', 'Fruits'),
+('EPICE', 'Épicerie'),
+('BRICO', 'Bricolage');
+
+INSERT INTO FABRICANT (ref_fabricant, nom_entreprise, marque) VALUES
+('DELL',     'Dell Technologies',     'Dell'),
+('LENOVO',   'Lenovo Group',          'Lenovo'),
+('HP',       'HP Inc.',               'HP'),
+('BOSCH',    'Robert Bosch GmbH',     'Bosch'),
+('DYSON',    'Dyson Ltd',             'Dyson'),
+('XIAOMI',   'Xiaomi Corporation',    'Xiaomi'),
+('ZESPRI',   'Zespri International',  'Zespri'),
+('NESVITEL', 'Nestlé',                'Vittel'),
+('NESNESC',  'Nestlé',                'Nescafé'),
+('PANZANI',  'Panzani SAS',           'Panzani'),
+('COCA',     'The Coca-Cola Company', 'Coca-Cola'),
+('STANLEY',  'Stanley Black & Decker','Stanley'),
+('LEROY',    'Leroy Merlin',          'Leroy Merlin');
+
+INSERT INTO ARTICLE (ref_article, libelle, ref_fabricant, code_categorie, code_unite) VALUES
+('IP15P-NR-128',  'Téléphone iPhone 15 Pro Noir 128 Go',      'APPLE',    'SMART', 'UNI'),
+('GS24-BL-128',   'Téléphone Galaxy S24 Blanc 128 Go',        'SAMSUNG',  'SMART', 'UNI'),
+('XM14-NR-256',   'Téléphone Xiaomi 14 Noir 256 Go',          'XIAOMI',   'SMART', 'UNI'),
+('TV-LG-OLED65',  'Téléviseur OLED 65 pouces',                'LG',       'TV',    'UNI'),
+('DELL-XPS13',    'Ordinateur portable Dell XPS 13',          'DELL',     'INFO',  'UNI'),
+('LEN-TP-T14',    'Ordinateur portable ThinkPad T14',         'LENOVO',   'INFO',  'UNI'),
+('HP-LJ-M110',    'Imprimante laser HP LaserJet M110',        'HP',       'INFO',  'UNI'),
+('BOSCH-LV-S4',   'Lave-vaisselle Bosch Série 4',             'BOSCH',    'ELECT', 'UNI'),
+('DYSON-V15',     'Aspirateur sans fil Dyson V15',            'DYSON',    'ELECT', 'UNI'),
+('KIWI-VRAC',     'Kiwis jaunes (vrac)',                      'ZESPRI',   'FRUIT', 'KGR'),
+('VITTEL-6X150',  'Eau minérale Vittel pack 6 x 1,5 L',       'NESVITEL', 'BOISS', 'PAQ'),
+('COCA-33CL',     'Coca-Cola canette 33 cl',                  'COCA',     'BOISS', 'UNI'),
+('NESC-200G',     'Café soluble Nescafé 200 g',               'NESNESC',  'EPICE', 'UNI'),
+('PANZ-SPAG-500', 'Spaghetti Panzani 500 g',                  'PANZANI',  'EPICE', 'UNI'),
+('PANZ-SPAG-CRT', 'Spaghetti Panzani carton de 24',           'PANZANI',  'EPICE', 'CRT'),
+('STAN-MET-5M',   'Mètre ruban Stanley 5 m',                  'STANLEY',  'BRICO', 'UNI'),
+('CABLE-RJ45',    'Câble réseau RJ45 cat. 6 (au mètre)',      'LEROY',    'BRICO', 'MET'),
+('PARQ-CHENE',    'Parquet chêne massif',                     'LEROY',    'BRICO', 'MCA'),
+('DOVE-GEL-500',  'Gel douche Dove 500 ml',                   'ULDOVE',   'HYGIE', 'UNI'),
+('ARTICLE-SANS-STOCK', 'Article référencé sans aucun mouvement', 'DEKO', 'QUINC', 'UNI');
+
+-- Nouveaux dépôts : numéros 105 à 109 (suite de la séquence)
+INSERT INTO DEPOT (nom, ville, pays, latitude, longitude) VALUES
+('Dépôt Lille Lesquin',      'Lesquin',   'France',    50.589000,  3.111000),
+('Entrepôt Bordeaux Lac',    'Bordeaux',  'France',    44.885000, -0.565000),
+('Almacén Barcelona Zona Franca', 'Barcelona', 'Espagne', 41.340000, 2.130000),
+('Entrepôt Bruxelles Nord',  'Bruxelles', 'Belgique',  50.866000,  4.360000),
+('Magazzino Milano',         'Milano',    'Italie',    45.464200,  9.190000);
+
+-- Dépôt sans aucun article (pour tester la suppression autorisée)
+INSERT INTO DEPOT (nom, ville, pays, latitude, longitude) VALUES
+('Dépôt vide Nantes', 'Nantes', 'France', 47.218000, -1.553000);   -- => 110
+
+INSERT INTO MOUVEMENT (ref_article, num_depot, date_mvt, type_mvt, qte) VALUES
+-- X079077 / 818 : nouvel inventaire après le scénario (le cumul repart de 10)
+('X079077', 818, '2025-01-20T08:00:00', 'INV',  10),
+('X079077', 818, '2025-01-24T11:15:00', 'MVT',  -3),
+-- X079077 présent dans d'autres dépôts
+('X079077', 100, '2025-01-03T09:00:00', 'INV',  25),
+('X079077', 100, '2025-01-18T14:00:00', 'MVT',  -6),
+('X079077', 105, '2025-02-01T08:30:00', 'INV',  14),
+
+-- Smartphones
+('IP15P-NR-128', 100, '2025-01-02T08:00:00', 'INV',  35),
+('IP15P-NR-128', 100, '2025-01-21T10:00:00', 'MVT', -14),
+('IP15P-NR-128', 105, '2025-02-01T08:30:00', 'INV',  18),
+('IP15P-NR-128', 105, '2025-02-07T16:20:00', 'MVT',  -5),
+('IP15P-OR-128', 106, '2025-02-03T09:00:00', 'INV',  12),
+('GS24-BL-128',  101, '2025-01-03T10:00:00', 'INV',  28),
+('GS24-BL-128',  101, '2025-01-19T12:00:00', 'MVT',  -9),
+('GS24-BL-128',  107, '2025-02-04T08:00:00', 'INV',  40),
+('GS24-BL-128',  107, '2025-02-10T15:30:00', 'MVT', -17),
+('XM14-NR-256',  107, '2025-02-04T08:00:00', 'INV',  33),
+('XM14-NR-256',  109, '2025-02-05T08:00:00', 'INV',  21),
+('XM14-NR-256',  109, '2025-02-12T13:45:00', 'MVT',  -7),
+
+-- TV
+('TV-LG-OLED65', 102, '2025-01-04T07:30:00', 'INV',   5),
+('TV-LG-OLED65', 102, '2025-01-22T09:30:00', 'MVT',   8),
+('TV-LG-OLED65', 108, '2025-02-06T08:00:00', 'INV',  11),
+('TV-SS-QLED55', 104, '2025-01-07T08:00:00', 'INV',   7),
+('TV-SS-QLED55', 104, '2025-01-25T17:10:00', 'MVT',  -2),
+
+-- Informatique
+('DELL-XPS13',   100, '2025-01-02T08:00:00', 'INV',  16),
+('DELL-XPS13',   100, '2025-01-14T11:00:00', 'MVT',  -4),
+('DELL-XPS13',   100, '2025-01-28T09:00:00', 'MVT',  10),
+('DELL-XPS13',   108, '2025-02-06T08:00:00', 'INV',   9),
+('LEN-TP-T14',   101, '2025-01-03T10:00:00', 'INV',  24),
+('LEN-TP-T14',   101, '2025-01-17T14:30:00', 'MVT', -11),
+('LEN-TP-T14',   103, '2025-01-06T09:00:00', 'INV',  13),
+('HP-LJ-M110',   106, '2025-02-03T09:00:00', 'INV',  30),
+('HP-LJ-M110',   106, '2025-02-11T10:00:00', 'MVT', -12),
+('HP-LJ-M110',   106, '2025-02-14T10:00:00', 'MVT',  -3),
+
+-- Électroménager
+('BOSCH-LV-S4',  103, '2025-01-06T09:00:00', 'INV',  10),
+('BOSCH-LV-S4',  103, '2025-01-20T15:00:00', 'MVT',  -4),
+('BOSCH-LV-S4',  109, '2025-02-05T08:00:00', 'INV',   6),
+('DYSON-V15',    105, '2025-02-01T08:30:00', 'INV',   8),
+('DYSON-V15',    105, '2025-02-09T11:00:00', 'MVT',  -3),
+('DYSON-V15',    108, '2025-02-06T08:00:00', 'INV',  15),
+
+-- Alimentaire / boissons (quantités décimales pour le vrac)
+('KIWI-VRAC',    818, '2025-01-02T06:00:00', 'INV', 640.75),
+('KIWI-VRAC',    818, '2025-01-09T06:00:00', 'MVT', -210.4),
+('KIWI-VRAC',    818, '2025-01-16T06:00:00', 'MVT', 500),
+('KIWI-VRAC',    107, '2025-02-04T08:00:00', 'INV', 320.2),
+('VITTEL-6X150', 103, '2025-01-06T09:00:00', 'INV', 450),
+('VITTEL-6X150', 103, '2025-01-19T09:00:00', 'MVT', -160),
+('VITTEL-6X150', 106, '2025-02-03T09:00:00', 'INV', 220),
+('COCA-33CL',    100, '2025-01-02T08:00:00', 'INV', 2400),
+('COCA-33CL',    100, '2025-01-12T08:00:00', 'MVT', -900),
+('COCA-33CL',    100, '2025-01-26T08:00:00', 'MVT', 1200),
+('COCA-33CL',    109, '2025-02-05T08:00:00', 'INV', 1800),
+('NESC-200G',    104, '2025-01-07T08:00:00', 'INV', 360),
+('NESC-200G',    104, '2025-01-21T08:00:00', 'MVT', -95),
+('PANZ-SPAG-500',102, '2025-01-04T07:30:00', 'INV', 1500),
+('PANZ-SPAG-500',102, '2025-01-18T07:30:00', 'MVT', -430),
+('PANZ-SPAG-CRT',818, '2025-01-02T06:00:00', 'INV',  85),
+('PANZ-SPAG-CRT',818, '2025-01-23T06:00:00', 'MVT', -20),
+
+-- Bricolage / hygiène
+('STAN-MET-5M',  105, '2025-02-01T08:30:00', 'INV',  70),
+('CABLE-RJ45',   101, '2025-01-03T10:00:00', 'INV', 1250.5),
+('CABLE-RJ45',   101, '2025-01-15T10:00:00', 'MVT', -87.5),
+('PARQ-CHENE',   106, '2025-02-03T09:00:00', 'INV', 340.8),
+('PARQ-CHENE',   106, '2025-02-13T09:00:00', 'MVT', -62.4),
+('DOVE-GEL-500', 108, '2025-02-06T08:00:00', 'INV', 420),
+('DOVE-GEL-500', 108, '2025-02-15T08:00:00', 'MVT', -135),
+
+-- Mouvements sans inventaire dans un dépôt (cumul simple)
+('COCA-33CL',    105, '2025-02-02T09:00:00', 'MVT', 600),
+('COCA-33CL',    105, '2025-02-08T09:00:00', 'MVT', -240),
+-- Stock épuisé (niveau 0) puis réapprovisionné
+('STAN-MET-5M',  107, '2025-02-04T08:00:00', 'INV',  12),
+('STAN-MET-5M',  107, '2025-02-06T10:00:00', 'MVT', -12),
+('STAN-MET-5M',  107, '2025-02-12T10:00:00', 'MVT',  30);
 
 -- Utilisateur de test : login « admin », mot de passe « admin »
 -- (sel aléatoire généré par SQL Server ; empreinte = SHA-256(sel + mot de passe))
