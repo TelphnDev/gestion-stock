@@ -8,14 +8,17 @@ namespace tp_rinaldi
     public partial class liste : Form
     {
         // connnexion a la bdd
-        private static SqlConnection cnx;
+        public static SqlConnection cnx;
         
         // login a la bdd
-        private const string chaineConnexion =
+        public const string chaineConnexion =
             @"Data Source=.\SQLEXPRESS;Initial Catalog=gestionstock;Integrated Security=True";
 
         // variable si on a deja tout charger
         private bool load = true;
+
+        // variable de test pour aller directement sur la bonne vue
+        private string devlog = "a";
 
 
 
@@ -37,10 +40,27 @@ namespace tp_rinaldi
 
             // appelle la fonction pour charger les info dans le grid
             grid_load();
+
+            if (devlog == "a")
+            {
+                this.Hide();
+
+                using (article f = new article(this))   // this = la fenêtre liste actuelle
+                {
+                    f.nv_article = true;
+                    f.ShowDialog();
+                }
+
+                this.Show();
+            } else
+            {
+                return;
+            }
+
         }
 
         // connexion a la bdd
-        private SqlConnection Connexion()
+        public SqlConnection Connexion()
         {
             try
             {
@@ -71,40 +91,38 @@ namespace tp_rinaldi
         // valeur est le nom de la colone qui permet d'avoir le nom de l'id
         // texte est le nom de la colone qu'on affiche dans le comboboc
         // valeurTous est le champ pour definir la valeur pour tous les selectionner pour eviter les problème de type
-        private void combo_load(ComboBox combo, string table, string valeur, string texte, object valeurTous)
+        public void combo_load(ComboBox combo, string table, string valeur, string texte, object valeurTous)
         {
-            // requetes sql générique 
-            string sql = $"SELECT {valeur}, {texte} FROM {table} ORDER BY {texte}";
+            // requête SQL générique, avec des alias fixes pour avoir deux colonnes distinctes
+            string sql = $"SELECT DISTINCT {valeur} AS valeur, {texte} AS texte FROM {table} ORDER BY {texte}";
             try
             {
-                // se connecte a la bdd et ajoute la requetes preparer 
+                // se connecte à la bdd et prépare la requête
                 using (SqlCommand commande = new SqlCommand(sql, Connexion()))
-                // execute la commande
+                // exécute la commande
                 using (SqlDataReader data_brute = commande.ExecuteReader())
                 {
-                    // charge les donnnée recuperer
+                    // charge les données récupérées
                     DataTable data_charger = new DataTable();
                     data_charger.Load(data_brute);
 
-                    // crée une nouvelle variable de data pour ajouter en index 0 la donne qui les selectionne tous
+                    // crée la ligne qui permet de tout sélectionner
                     DataRow tous = data_charger.NewRow();
-                    tous[valeur] = valeurTous;
-                    tous[texte] = "*";
-                    // pousse la nouvelle valeurs dans le index 0
+                    tous["valeur"] = valeurTous;
+                    tous["texte"] = "*";
+                    // ajoute cette ligne à l'index 0
                     data_charger.Rows.InsertAt(tous, 0);
 
-
-                    // met toute les données dans le combobox
-                    combo.DisplayMember = texte;
-                    combo.ValueMember = valeur;
+                    // met toutes les données dans le combobox
+                    combo.DisplayMember = "texte";
+                    combo.ValueMember = "valeur";
                     combo.DataSource = data_charger;
                     combo.SelectedIndex = 0;
                 }
             }
-            // en cas d'erreur on capture l'erreur sql
-            catch (SqlException ex)
+            // en cas d'erreur (SQL ou autre), on affiche un popup avec le message
+            catch (Exception ex)
             {
-                // on affiche un popup avec le msg d'erreur
                 MessageBox.Show($"Erreur de chargement de {table} :\n" + ex.Message);
             }
         }
@@ -187,7 +205,13 @@ namespace tp_rinaldi
         private void B_AddArticle_Click(object sender, EventArgs e)
         {
             this.Hide();
-            new article().ShowDialog(); // bloque ici tant que "article" est ouverte
+
+            using (article f = new article(this))   // this = la fenêtre liste actuelle
+            {
+                f.nv_article = true;
+                f.ShowDialog();
+            }
+
             this.Show();
         }
 
@@ -207,6 +231,21 @@ namespace tp_rinaldi
             cnx?.Close();
         }
 
-        
+
+        private void G_Liste_CellDoubleClick(object sender, DataGridViewCellEventArgs e)
+        {
+            // RowIndex vaut -1 quand on double-clique sur l'en-tête des colonnes
+            if (e.RowIndex < 0) return;
+
+            // récupère la ligne de la DataTable liée à la ligne double-cliquée
+            if (G_Liste.Rows[e.RowIndex].DataBoundItem is DataRowView ligne)
+            {
+                // les noms sont les alias de la requête SQL (AS [Référence]...)
+                string reference = ligne["Référence"].ToString();
+                string libelle = ligne["Libellé"].ToString();
+
+                MessageBox.Show($"Ligne {e.RowIndex} : {reference} - {libelle}");
+            }
+        }
     }
 }

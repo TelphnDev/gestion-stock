@@ -163,6 +163,7 @@
             this.G_Liste.Name = "G_Liste";
             this.G_Liste.Size = new System.Drawing.Size(797, 426);
             this.G_Liste.TabIndex = 10;
+            this.G_Liste.CellDoubleClick += new System.Windows.Forms.DataGridViewCellEventHandler(this.G_Liste_CellDoubleClick);
             // 
             // Reset
             // 
